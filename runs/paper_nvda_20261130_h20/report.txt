@@ -1,0 +1,45 @@
+Run paper_nvda_20261130_h20  |  NVDA  horizon=20  windows=5  seeds=10  tuned=True
+Data: 2010-01-04 -> 2026-11-24 (4250 rows), sha256 bc92c644ed30
+
+Pooled out-of-sample results (all windows; stochastic models averaged over seeds)
+                        Accuracy [95% CI]    Bal. acc. [95% CI]  Acc - baseline [95% CI]     MCC    AUC Win vs base Window BA sd Seed BA sd
+Model                                                                                                                                      
+Baseline (majority)  0.645 [0.585, 0.720]  0.500 [0.500, 0.500]  +0.000 [+0.000, +0.000]  +0.000  0.500         0/5        0.000        nan
+Naive Bayes          0.567 [0.513, 0.638]  0.472 [0.426, 0.523]  -0.078 [-0.133, -0.030]  -0.069  0.457         0/5        0.029        nan
+Perceptron           0.530 [0.513, 0.552]  0.494 [0.480, 0.509]  -0.115 [-0.177, -0.065]  -0.012  0.491         0/5        0.014      0.028
+MLP                  0.562 [0.534, 0.604]  0.516 [0.485, 0.555]  -0.082 [-0.145, -0.026]  +0.032  0.513         0/5        0.052      0.007
+
+Balanced accuracy by window (seed mean)
+Model   Baseline (majority)  Naive Bayes  Perceptron    MLP
+Window                                                     
+1                       0.5        0.503       0.504  0.458
+2                       0.5        0.444       0.504  0.574
+3                       0.5        0.516       0.475  0.562
+4                       0.5        0.465       0.510  0.478
+5                       0.5        0.477       0.498  0.489
+
+Window test periods
+  1: 2018-11-01 -> 2020-06-12
+  2: 2020-06-15 -> 2022-01-20
+  3: 2022-01-21 -> 2023-08-31
+  4: 2023-09-01 -> 2025-04-14
+  5: 2025-04-15 -> 2026-10-27
+
+Fraction of fits that converged before max_iter
+Model
+MLP           0.4
+Perceptron    1.0
+
+By volatility regime (pooled)
+         Regime               Model  Rows  Up share  Accuracy  Balanced Accuracy
+ Low volatility Baseline (majority)   563     0.707     0.707              0.500
+ Low volatility         Naive Bayes   563     0.707     0.616              0.480
+ Low volatility          Perceptron   563     0.707     0.558              0.500
+ Low volatility                 MLP   563     0.707     0.613              0.502
+High volatility Baseline (majority)  1443     0.620     0.620              0.500
+High volatility         Naive Bayes  1443     0.620     0.547              0.469
+High volatility          Perceptron  1443     0.620     0.519              0.491
+High volatility                 MLP  1443     0.620     0.543              0.513
+
+CIs: moving-block bootstrap, 2000 resamples, block length 40. A CI for 'Acc - baseline' that contains 0 (or a balanced-accuracy CI that contains 0.5) means no detectable skill over the baseline.
+Research output only; not trading advice.

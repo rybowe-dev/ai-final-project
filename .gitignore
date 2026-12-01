@@ -1,7 +1,10 @@
 .venv/
 __pycache__/
+.pytest_cache/
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
 .env
 artifacts/
+/results.zip
+/runs/paper_nvda_20261130_h5_repeat/
