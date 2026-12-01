@@ -8,11 +8,13 @@ import json
 import shutil
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import evaluation
 import experiment
 import run_results as rr
 
@@ -164,6 +166,85 @@ def test_dashboard_renders_runs_without_training(copy_of_runs, monkeypatch):
             at.radio(key=key).set_value(option).run()
             assert not at.exception, (key, option, [e.value for e in at.exception])
     assert any("Horizons differ" in i.value for i in at.info)
+
+
+def test_dashboard_tolerates_manifest_without_row_count(copy_of_runs, monkeypatch):
+    for manifest in copy_of_runs.glob("*/manifest.json"):
+        data = json.loads(manifest.read_text())
+        data["data"].pop("rows")
+        manifest.write_text(json.dumps(data))
+    monkeypatch.chdir(copy_of_runs.parent)
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+HOLDOUT_VIEW, EXPERIMENTS_VIEW = "Single hold-out run (train.py)", "Experiments (experiment.py)"
+HOLDOUT_TABS = ["Overview", "Model Comparison", "Feature Analysis", "Market Conditions"]
+EXPERIMENT_TABS = ["Summary", "Model performance", "Walk-forward windows", "Volatility regimes",
+                   "Compare experiments"]
+
+
+@pytest.fixture(scope="module")
+def artifact_dir(tmp_path_factory) -> Path:
+    """An artifacts/ folder with one train.py-style .joblib file built from synthetic prices."""
+    rng = np.random.default_rng(2)
+    n = 900
+    close = 50 * np.exp(np.cumsum(rng.normal(0.0004, 0.02, n)))
+    spread = np.abs(rng.normal(0.01, 0.003, n))
+    prices = pd.DataFrame({
+        "Open": close, "High": close * (1 + spread), "Low": close * (1 - spread), "Close": close,
+        "Volume": rng.integers(1_000_000, 5_000_000, n).astype(float),
+    }, index=pd.bdate_range("2018-01-01", periods=n, name="Date"))
+    result = evaluation.run_pipeline(prices, horizon=5, tune=False, horizons=[1, 5])
+    path = tmp_path_factory.mktemp("holdout") / "artifacts"
+    path.mkdir()
+    joblib.dump({"ticker": "TEST", "prices": prices, "result": result, "created": "2026-01-01 00:00"},
+                path / "TEST_h5.joblib")
+    return path
+
+
+def test_both_dashboard_views_work_independently_and_switch(runs_dir, artifact_dir, tmp_path, monkeypatch):
+    shutil.copytree(runs_dir, tmp_path / "runs")
+    shutil.copytree(artifact_dir, tmp_path / "artifacts")
+    monkeypatch.chdir(tmp_path)
+
+    at = AppTest.from_file(APP, default_timeout=180).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.sidebar.radio[0].value == HOLDOUT_VIEW  # a saved .joblib makes hold-out the default
+    assert [t.label for t in at.tabs] == HOLDOUT_TABS
+
+    at.sidebar.radio[0].set_value(EXPERIMENTS_VIEW).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert [t.label for t in at.tabs] == EXPERIMENT_TABS
+
+    at.sidebar.radio[0].set_value(HOLDOUT_VIEW).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert [t.label for t in at.tabs] == HOLDOUT_TABS
+
+
+def test_holdout_view_works_without_any_runs(artifact_dir, tmp_path, monkeypatch):
+    shutil.copytree(artifact_dir, tmp_path / "artifacts")
+    monkeypatch.chdir(tmp_path)  # no runs/ folder
+    at = AppTest.from_file(APP, default_timeout=180).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert [t.label for t in at.tabs] == HOLDOUT_TABS
+
+    at.sidebar.radio[0].set_value(EXPERIMENTS_VIEW).run()  # switching to a view with no data is harmless
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("No completed experiments" in w.value for w in at.warning)
+
+
+def test_experiments_view_works_without_any_artifacts(copy_of_runs, monkeypatch):
+    monkeypatch.chdir(copy_of_runs.parent)
+    assert not (Path("artifacts")).exists()
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.sidebar.radio[0].value == EXPERIMENTS_VIEW
+    assert [t.label for t in at.tabs] == EXPERIMENT_TABS
+
+    at.sidebar.radio[0].set_value(HOLDOUT_VIEW).run()  # no .joblib: instructions, not a crash
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("No trained results" in w.value for w in at.warning)
 
 
 def test_dashboard_with_no_runs_shows_instructions(tmp_path, monkeypatch):

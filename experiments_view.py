@@ -156,7 +156,9 @@ def summary_tab(run: rr.RunData):
     cols[2].metric("Windows", c.get("n_windows", len(m["windows"])))
     cols[3].metric("Seeds", c.get("n_seeds", "n/a"))
     cols[4].metric("Tuning", "On" if c.get("tune") else "Off")
-    st.markdown(f"**Data:** {data.get('first')} → {data.get('last')} ({data.get('rows', 'n/a'):,} daily rows) · "
+    rows = data.get("rows")
+    rows_text = f"{rows:,}" if isinstance(rows, (int, float)) else "n/a"
+    st.markdown(f"**Data:** {data.get('first')} → {data.get('last')} ({rows_text} daily rows) · "
                 f"**Created:** {m.get('created', 'n/a')} · **Runtime:** {m.get('runtime_seconds', 'n/a')} s")
     for note in run.notes:
         st.caption(f"ℹ {note}")

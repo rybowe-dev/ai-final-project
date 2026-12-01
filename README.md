@@ -93,8 +93,9 @@ python experiment.py list
 ## Limitations
 
 - Daily price direction is very noisy; accuracy near the baseline is expected.
-- Results come from one hold-out period and can be luck. Regime subsets are small.
-- Horizon comparison re-uses hyperparameters tuned at the main horizon.
+- **Single hold-out (`train.py`, dashboard view "Single hold-out run"):** one chronological split (last 20% by default) gives a single test period and one score per model, with no confidence intervals and one random seed for the Perceptron and MLP. The result can be luck, and volatility-regime subsets of that one period are small. Hyperparameters are tuned on the training period only, but the cross-validation scores shown beside the test scores are slightly optimistic because they were used to choose those hyperparameters. The horizon comparison re-uses hyperparameters tuned at the main horizon (no re-tuning).
+- **Multi-window evaluation (`experiment.py`, dashboard view "Experiments"):** several walk-forward test windows, tuning inside each window, multiple seeds and moving-block-bootstrap 95% CIs reduce, but do not remove, the single-period problem. All windows come from one stock's one price history after the first 50% (the training-only portion), so they are not independent samples, and the history covers only a few market cycles. The CIs capture resampling uncertainty within that history, not future market behaviour, and no correction is made for comparing several models. Regime results carry no CIs, and longer horizons have heavily overlapping labels, so their effective sample size is smaller than the row count. Runs are only directly comparable when they share a data snapshot and test windows (the Compare tab flags this).
+- Both evaluations measure directional accuracy only: no transaction costs, slippage or trading profits are modelled, and neither is evidence of a profitable strategy.
 
 ## Team
 
